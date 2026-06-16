@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Сканер QR — Фаворит</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; padding: 24px; box-sizing: border-box;
+      background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #222);
+      text-align: center;
+    }
+    .hint { font-size: 15px; opacity: .8; max-width: 320px; }
+    button {
+      font-size: 17px; padding: 14px 26px; border: none; border-radius: 12px; cursor: pointer;
+      background: var(--tg-theme-button-color, #2ea6ff); color: var(--tg-theme-button-text-color, #fff);
+    }
+  </style>
+</head>
+<body>
+  <div style="font-size:44px">📷</div>
+  <div class="hint">Наведите камеру на QR-код на оборудовании. Сканер откроется прямо в Telegram.</div>
+  <button id="scan">Открыть сканер</button>
+
+  <script>
+    var tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // Из QR может прийти полная ссылка t.me/...?start=КОД либо просто КОД.
+    function extractCode(text) {
+      text = (text || "").trim();
+      var m = text.match(/[?&]start=([^&\s]+)/i);
+      if (m) { try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+      return text;
+    }
+
+    function openScanner() {
+      tg.showScanQrPopup({ text: "Наведите на QR-код оборудования" });
+    }
+
+    tg.onEvent("qrTextReceived", function (e) {
+      var code = extractCode(e && e.data);
+      if (!code) return;
+      tg.closeScanQrPopup();
+      tg.sendData(code);   // отправляем код боту; Mini App закроется автоматически
+    });
+
+    document.getElementById("scan").addEventListener("click", openScanner);
+
+    // Пытаемся открыть сканер сразу при запуске (на части клиентов требуется жест — тогда сработает кнопка).
+    openScanner();
+  </script>
+</body>
+</html>
